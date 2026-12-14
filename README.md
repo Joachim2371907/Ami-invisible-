@@ -83,3 +83,7 @@ Page `/importer` : colle ou charge un fichier CSV avec une ligne par personne, `
 - `/o/<token>/envoyer` : envoi en série des codes en message privé WhatsApp (un appui par personne, le message est déjà écrit).
 - `/rejoindre/<code>` : le lien du groupe, qu'on peut partager à tous. Chacun choisit son prénom et tape son code. Après 5 codes faux, le prénom est bloqué ; l'organisateur le débloque sur la page des liens.
 - Les numéros de téléphone ne sont visibles que par l'organisateur.
+
+## Contribuer
+
+Le projet est open source (licence MIT). Tu peux le récupérer, l'améliorer et proposer tes changements par Pull Request : voir [CONTRIBUTING.md](CONTRIBUTING.md).
