@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Database drivers run only on the server and must not be bundled.
+  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
   turbopack: {
     rules: {
       "*.css": {

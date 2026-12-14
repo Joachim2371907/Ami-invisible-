@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-sapin: #1f5e4b;
+  --color-sapin-dark: #174a3b;
+  --color-sapin-soft: #e3efe9;
+  --color-cerise: #c8463d;
+  --color-cerise-dark: #a5362e;
+  --color-cerise-soft: #fbe5e2;
+  --color-or: #e2b65b;
+  --color-or-soft: #fbf0d6;
+  --color-creme: #fbf7f0;
+  --color-sable: #f3ebdd;
+  --color-encre: #1e1e1e;
+  --color-gris: #6b6560;
+  --font-sans: var(--font-nunito);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-creme);
+  color: var(--color-encre);
 }
+
+@utility card {
+  @apply rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(30,30,30,0.06)] ring-1 ring-black/5;
+}
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-sapin text-white hover:bg-sapin-dark;
+}
+@utility btn-danger {
+  @apply btn bg-cerise text-white hover:bg-cerise-dark;
+}
+@utility btn-outline {
+  @apply btn border border-sapin/30 bg-white text-sapin hover:bg-sapin-soft;
+}
+@utility btn-soft {
+  @apply btn bg-sapin-soft text-sapin hover:bg-sapin-soft/70;
+}
+@utility btn-whatsapp {
+  @apply btn bg-[#1f9d55] text-white hover:bg-[#178246];
+}
+@utility input {
+  @apply min-h-12 w-full rounded-xl border border-transparent bg-sable px-4 text-[15px] outline-none placeholder:text-gris/70 focus:border-sapin focus:bg-white;
+}
+@utility input-error {
+  @apply border-cerise bg-cerise-soft/40;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-bold text-encre;
+}
+@utility hint {
+  @apply text-xs text-gris;
+}
+@utility badge {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold;
+}
+@utility badge-ok {
+  @apply badge bg-sapin-soft text-sapin;
+}
+@utility badge-warn {
+  @apply badge bg-or-soft text-[#8a6417];
+}
+@utility badge-muted {
+  @apply badge bg-sable text-gris;
+}
+@utility error-text {
+  @apply text-sm font-semibold text-cerise;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(4deg); }
+}
+@keyframes confetti {
+  0% { transform: translateY(-10px) rotate(0); opacity: 1; }
+  100% { transform: translateY(260px) rotate(540deg); opacity: 0; }
+}
+.anim-pop { animation: pop 0.5s ease-out both; }
+.anim-wiggle { animation: wiggle 1.4s ease-in-out infinite; }
+.confetti-piece { position: absolute; top: 0; width: 8px; height: 12px; border-radius: 2px; animation: confetti 1.8s ease-in forwards; }
