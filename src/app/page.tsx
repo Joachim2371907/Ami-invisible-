@@ -37,11 +37,11 @@ export default function Home() {
       <section className="grid items-center gap-6 py-4 md:grid-cols-2 md:gap-12 md:py-10">
         <div className="flex flex-col gap-4 text-center md:text-left">
           <Image
-            src="/logo-mark.png"
-            alt=""
-            width={150}
-            height={150}
-            className="anim-float mx-auto md:hidden"
+            src="/logo-full.webp"
+            alt="Ami Invisible : la surprise reste un secret"
+            width={240}
+            height={240}
+            className="anim-float mx-auto rounded-3xl md:hidden"
             priority
           />
           <h1 className="text-3xl font-black leading-tight md:text-5xl">
@@ -59,13 +59,13 @@ export default function Home() {
           </Link>
         </div>
         <div className="flex flex-col gap-4">
-          <div className="hidden aspect-[4/3] place-items-center rounded-3xl bg-sable md:grid">
+          <div className="hidden place-items-center md:grid">
             <Image
-              src="/logo-mark.png"
-              alt="Ami Invisible : une personne cachée derrière un cadeau"
-              width={260}
-              height={260}
-              className="anim-float"
+              src="/logo-full.webp"
+              alt="Ami Invisible : la surprise reste un secret"
+              width={340}
+              height={340}
+              className="anim-float rounded-3xl"
               priority
             />
           </div>
