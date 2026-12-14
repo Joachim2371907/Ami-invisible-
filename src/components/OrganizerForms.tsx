@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { ArrowLeftRight, CalendarClock, Gift, Plus, RefreshCw, Shuffle, X } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, Gift, Plus, RefreshCw, Shuffle, Trash2, X } from "lucide-react";
 import type { FormState } from "@/lib/actions";
 import { LocalDateTime, toLocalInputValue } from "./client";
 
@@ -193,6 +193,36 @@ export function DrawButton({
         </div>
       )}
     </>
+  );
+}
+
+export function DeleteGroupForm({ action, groupName }: { action: BoundAction; groupName: string }) {
+  const [state, formAction, pending] = useActionState(action, null);
+  return (
+    <details className="card mt-6 border border-cerise/20">
+      <summary className="cursor-pointer font-extrabold text-cerise-dark">Supprimer le groupe</summary>
+      <form action={formAction} className="mt-3 flex flex-col gap-3">
+        <p className="text-sm text-gris">
+          « {groupName} » sera effacé définitivement : participants, codes, numéros, listes d&apos;envies et tirage. Plus
+          personne ne pourra ouvrir son espace. <b className="text-encre">C&apos;est irréversible.</b>
+        </p>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-bold">Pour confirmer, écris SUPPRIMER</span>
+          <input
+            name="confirm"
+            className={`input ${state?.error ? "input-error" : ""}`}
+            placeholder="SUPPRIMER"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+          />
+        </label>
+        {state?.error && <p className="error-text">{state.error}</p>}
+        <button type="submit" className="btn-danger w-full" disabled={pending}>
+          <Trash2 className="size-4" /> {pending ? "Suppression…" : "Supprimer définitivement"}
+        </button>
+      </form>
+    </details>
   );
 }
 

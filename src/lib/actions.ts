@@ -306,6 +306,17 @@ export async function reopenGroup(adminToken: string) {
   refresh();
 }
 
+/** Deletes the group and everything in it (participants, wishes, exclusions, draw). */
+export async function deleteGroup(adminToken: string, _: FormState, form: FormData): Promise<FormState> {
+  const group = await adminGroup(adminToken);
+  const typed = String(form.get("confirm") ?? "").trim().toUpperCase();
+  if (typed !== "SUPPRIMER") return { error: "Écris le mot SUPPRIMER pour confirmer." };
+  const db = await getDb();
+  // Child rows go with it (on delete cascade).
+  await db.query("delete from groups where id = $1", [group.id]);
+  redirect("/groupe-supprime");
+}
+
 export async function regenerateLink(adminToken: string, participantId: string) {
   const group = await adminGroup(adminToken);
   const db = await getDb();

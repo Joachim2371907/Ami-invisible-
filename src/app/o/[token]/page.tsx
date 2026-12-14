@@ -24,13 +24,14 @@ import {
   removeExclusion,
   removeParticipant,
   reopenGroup,
+  deleteGroup,
   updateDeadline,
 } from "@/lib/actions";
 import { getBaseUrl, getGroupByAdmin, listExclusions, listParticipants, type Group, type Participant } from "@/lib/groups";
 import { formatDay, formatMoney, whatsappUrl } from "@/lib/format";
 import { Avatar, GiftIllustration, Loading, Notice, Screen } from "@/components/ui";
 import { Countdown, CopyButton, LocalDateTime } from "@/components/client";
-import { AddPersonForm, ConfirmAction, DeadlineEditor, DrawButton, ExclusionForm } from "@/components/OrganizerForms";
+import { AddPersonForm, ConfirmAction, DeadlineEditor, DeleteGroupForm, DrawButton, ExclusionForm } from "@/components/OrganizerForms";
 
 export const metadata: Metadata = { title: "Tableau de bord – Ami Invisible", robots: { index: false } };
 
@@ -91,6 +92,7 @@ async function Dashboard({ params }: Pick<PageProps<"/o/[token]">, "params">) {
       ) : (
         <DrawnState group={group} token={token} people={people} base={base} />
       )}
+      <DeleteGroupForm action={deleteGroup.bind(null, token)} groupName={group.name} />
     </Screen>
   );
   return header;
