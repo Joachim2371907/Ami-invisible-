@@ -2,6 +2,7 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { getDb, type Query } from "./db";
 import { computeDraw } from "./draw";
+import { secureRandom } from "./security";
 
 export type Group = {
   id: string;
@@ -69,7 +70,8 @@ export async function generateCode(q: Query, groupName: string): Promise<string>
       .slice(0, 4) || "AMI";
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   for (;;) {
-    const bytes = randomBytes(3);
+    const bytes = randomBytes(6);
+    // 6 characters from 32 symbols: about a billion codes per prefix, so codes cannot be guessed.
     const suffix = [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
     const code = `${base.padEnd(3, "X")}-${suffix}`;
     const rows = await q("select 1 from groups where code = $1", [code]);
@@ -190,6 +192,7 @@ export async function runDraw(groupId: string, mode: "manual" | "auto"): Promise
     const result = computeDraw(
       people.map((p) => p.id),
       ex.map((e) => [e.a_id, e.b_id] as [string, string]),
+      secureRandom,
     );
     if (!result) return fail("impossible");
 

@@ -56,6 +56,11 @@ alter table participants add column if not exists pin_failures integer not null 
 alter table participants add column if not exists code_sent_at timestamptz;
 alter table participants add column if not exists position integer not null default 0;
 update participants set pin = lpad(floor(random() * 10000)::int::text, 4, '0') where pin is null;
+create table if not exists rate_limits (
+  key text primary key,
+  count integer not null,
+  reset_at timestamptz not null
+);
 create table if not exists assignments (
   giver_id text primary key references participants(id) on delete cascade,
   receiver_id text not null references participants(id) on delete cascade,

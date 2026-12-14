@@ -7,6 +7,7 @@ import { CalendarDays, CheckCircle2, ExternalLink, EyeOff, Lock, MessageCircle, 
 import { addWish, deleteWish } from "@/lib/actions";
 import { getBaseUrl, getParticipantByToken, getReceiver, listParticipants, listWishes, type Wish } from "@/lib/groups";
 import { formatDay, formatMoney, whatsappUrl } from "@/lib/format";
+import { safeUrl } from "@/lib/security";
 import { Loading, Notice, Screen } from "@/components/ui";
 import { Countdown, CopyButton, ExchangeCountdown, LocalDateTime } from "@/components/client";
 import { GiftReveal, WishForm } from "@/components/ParticipantForms";
@@ -30,9 +31,9 @@ function WishList({ wishes, currency, token }: { wishes: Wish[]; currency: strin
             <p className="font-bold">{w.text}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               {w.price != null && <span className="badge-ok">{formatMoney(w.price, currency)}</span>}
-              {w.url && (
-                <a href={w.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 truncate text-xs font-bold text-sapin underline">
-                  <ExternalLink className="size-3" /> {new URL(w.url).hostname.replace(/^www\./, "")}
+              {w.url && safeUrl(w.url) && (
+                <a href={safeUrl(w.url)!} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex max-w-full items-center gap-1 truncate text-xs font-bold text-sapin underline">
+                  <ExternalLink className="size-3" /> {new URL(safeUrl(w.url)!).hostname.replace(/^www\./, "")}
                 </a>
               )}
             </div>

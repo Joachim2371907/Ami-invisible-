@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { getDb } from "./db";
 import { normalizePhone, parseImport, validateImport } from "./importDraw";
+import { rateLimit, safeUrl, TOO_MANY } from "./security";
 import {
   generateCode,
   getGroupByAdmin,
@@ -28,6 +29,7 @@ const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23
 export async function findGroupByCode(_: FormState, form: FormData): Promise<FormState> {
   const code = normalizeCode(form.get("code"));
   if (!code) return { error: "Entre le code du groupe." };
+  if (!(await rateLimit("find", 30, 900))) return { error: TOO_MANY, value: code };
   const group = await getGroupByCode(code);
   if (!group) return { error: "Ce code n'existe pas. Vérifie-le.", value: code };
   redirect(`/rejoindre/${group.code}`);
@@ -51,6 +53,10 @@ export async function createGroup(payload: CreatePayload): Promise<FormState> {
   const organizer = normalizeName(payload.organizer);
   if (!name) return { error: "Donne un nom au groupe." };
   if (!organizer) return { error: "Entre ton prénom." };
+  if (!Array.isArray(payload.participants) || payload.participants.length > 499) {
+    return { error: "500 participants maximum." };
+  }
+  if (!(await rateLimit("create", 20, 3600))) return { error: TOO_MANY };
 
   const budget = payload.budget ? Math.round(Number(payload.budget)) : null;
   if (budget !== null && (!Number.isFinite(budget) || budget < 0)) return { error: "Budget invalide." };
@@ -92,8 +98,9 @@ export async function createGroup(payload: CreatePayload): Promise<FormState> {
       );
     }
     const seen = new Set<string>();
-    for (const [a, b] of payload.exclusions ?? []) {
-      if (a === b || !ids[a] || !ids[b]) continue;
+    for (const pair of Array.isArray(payload.exclusions) ? payload.exclusions.slice(0, 2000) : []) {
+      const [a, b] = (Array.isArray(pair) ? pair : []) as number[];
+      if (!Number.isInteger(a) || !Number.isInteger(b) || a === b || !ids[a] || !ids[b]) continue;
       const key = [a, b].sort().join("-");
       if (seen.has(key)) continue;
       seen.add(key);
@@ -116,6 +123,7 @@ export async function joinGroup(code: string, _: FormState, form: FormData): Pro
   if (group.status !== "open") return { error: "Les inscriptions sont fermées." };
   const name = normalizeName(form.get("name"));
   if (!name) return { error: "Entre ton prénom." };
+  if (!(await rateLimit("join", 20, 3600))) return { error: TOO_MANY };
   const token = newToken();
   const db = await getDb();
   try {
@@ -142,8 +150,9 @@ export async function addWish(token: string, _: FormState, form: FormData): Prom
   if (!found) return { error: "Lien invalide." };
   const text = String(form.get("text") ?? "").trim().slice(0, 140);
   if (!text) return { error: "Écris une idée de cadeau." };
-  let url = String(form.get("url") ?? "").trim().slice(0, 500) || null;
-  if (url && !/^https?:\/\//i.test(url)) url = `https://${url}`;
+  const rawUrl = String(form.get("url") ?? "").trim();
+  const url = safeUrl(rawUrl);
+  if (rawUrl && !url) return { error: "Ce lien n'est pas valide. Exemple : https://www.jumia.cm/…" };
   const priceRaw = String(form.get("price") ?? "").replace(/\s/g, "");
   const price = priceRaw ? Math.round(Number(priceRaw)) : null;
   if (price !== null && (!Number.isFinite(price) || price < 0)) return { error: "Prix invalide." };
@@ -324,19 +333,20 @@ export type ImportPayload = {
 export async function importDraw(payload: ImportPayload): Promise<FormState> {
   const name = normalizeName(payload.name);
   if (!name) return { error: "Donne un nom au groupe." };
+  if (!(await rateLimit("create", 20, 3600))) return { error: TOO_MANY };
   const { rows, errors } = parseImport(String(payload.text ?? ""));
   if (errors.length) return { error: errors[0] };
   const problems = validateImport(rows);
   if (problems.length) return { error: problems[0] };
   if (rows.length > 500) return { error: "500 participants maximum." };
 
-  const inList = rows.find((r) => r.giver.toLowerCase() === payload.organizerInList.trim().toLowerCase());
+  const inList = rows.find((r) => r.giver.toLowerCase() === String(payload.organizerInList ?? "").trim().toLowerCase());
   const organizer = inList ? inList.giver : normalizeName(payload.organizer);
   if (!organizer) return { error: "Entre ton prénom (organisateur)." };
 
   const phones: string[] = [];
   for (const r of rows) {
-    const ph = normalizePhone(r.phone, payload.country || "237");
+    const ph = normalizePhone(r.phone, String(payload.country ?? "") || "237");
     if (ph === null) return { error: `Numéro WhatsApp invalide pour ${r.giver} : ${r.phone}` };
     phones.push(ph);
   }
@@ -385,24 +395,29 @@ export async function loginWithPin(code: string, _: FormState, form: FormData): 
   const pin = String(form.get("pin") ?? "").replace(/\D/g, "");
   if (!pid) return { error: "Choisis ton prénom." };
   if (pin.length !== 4) return { error: "Le code a 4 chiffres.", value: pid };
+  if (!(await rateLimit("login", 30, 900))) return { error: TOO_MANY, value: pid };
   const db = await getDb();
-  const [p] = await db.query<{ token: string; pin: string; pin_failures: number }>(
-    "select token, pin, pin_failures from participants where id = $1 and group_id = $2",
-    [pid, group.id],
+  // Check and count the attempt in one statement: the row lock makes simultaneous
+  // attempts wait for each other, so the limit of 5 cannot be bypassed in parallel.
+  const [p] = await db.query<{ token: string; ok: boolean; pin_failures: number }>(
+    `update participants
+       set pin_failures = case when pin = $3 then 0 else pin_failures + 1 end
+     where id = $1 and group_id = $2 and pin_failures < $4
+     returning token, (pin = $3) as ok, pin_failures`,
+    [pid, group.id, pin, MAX_PIN_FAILURES],
   );
-  if (!p) return { error: "Prénom introuvable." };
-  if (p.pin_failures >= MAX_PIN_FAILURES) {
+  if (!p) {
+    const [exists] = await db.query("select 1 from participants where id = $1 and group_id = $2", [pid, group.id]);
+    if (!exists) return { error: "Prénom introuvable." };
     return { error: "Trop d'essais. Demande à l'organisateur de débloquer ton prénom.", value: pid };
   }
-  if (p.pin !== pin) {
-    await db.query("update participants set pin_failures = pin_failures + 1 where id = $1", [pid]);
-    const left = MAX_PIN_FAILURES - p.pin_failures - 1;
+  if (!p.ok) {
+    const left = MAX_PIN_FAILURES - p.pin_failures;
     return {
       error: left > 0 ? `Code incorrect. Il te reste ${left} essai${left > 1 ? "s" : ""}.` : "Code incorrect. Ton prénom est bloqué : contacte l'organisateur.",
       value: pid,
     };
   }
-  await db.query("update participants set pin_failures = 0 where id = $1", [pid]);
   redirect(`/p/${p.token}`);
 }
 
