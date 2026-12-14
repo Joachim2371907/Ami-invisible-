@@ -36,6 +36,14 @@ export default function Home() {
 
       <section className="grid items-center gap-6 py-4 md:grid-cols-2 md:gap-12 md:py-10">
         <div className="flex flex-col gap-4 text-center md:text-left">
+          <Image
+            src="/logo-mark.png"
+            alt=""
+            width={150}
+            height={150}
+            className="anim-float mx-auto md:hidden"
+            priority
+          />
           <h1 className="text-3xl font-black leading-tight md:text-5xl">
             Le tirage au sort de cadeaux pour ta famille ou ton association
           </h1>
