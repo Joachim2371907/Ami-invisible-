@@ -53,7 +53,8 @@ async function Dashboard({ params }: Pick<PageProps<"/o/[token]">, "params">) {
     getBaseUrl(),
   ]);
   const me = people.find((p) => p.is_organizer);
-  const sent = people.filter((p) => p.code_sent_at).length;
+  const toSend = people.filter((p) => !p.is_organizer);
+  const sent = toSend.filter((p) => p.code_sent_at).length;
   const inviteUrl = `${base}/rejoindre/${group.code}`;
 
   const header = (
@@ -71,13 +72,13 @@ async function Dashboard({ params }: Pick<PageProps<"/o/[token]">, "params">) {
           />
         ) : (
           <div className="flex flex-col gap-2">
-            {sent < people.length && (
+            {sent < toSend.length && (
               <Link href={`/o/${token}/envoyer`} className="btn-whatsapp w-full">
-                <Send className="size-5" /> Envoyer les codes ({sent}/{people.length})
+                <Send className="size-5" /> Envoyer les codes ({sent}/{toSend.length})
               </Link>
             )}
             {me && (
-              <Link href={`/p/${me.token}`} className={sent < people.length ? "btn-outline w-full" : "btn-primary w-full"}>
+              <Link href={`/p/${me.token}`} className={sent < toSend.length ? "btn-outline w-full" : "btn-primary w-full"}>
                 <Gift className="size-5" /> Voir mon ami invisible
               </Link>
             )}

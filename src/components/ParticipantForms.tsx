@@ -1,23 +1,38 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
-import { Gift, Lock, Plus } from "lucide-react";
+import { useActionState, useState, useTransition, type ReactNode } from "react";
+import { CheckCircle2, Gift, Lock, Plus } from "lucide-react";
 import { markRevealed, type FormState } from "@/lib/actions";
 
 type BoundAction = (prev: FormState, form: FormData) => Promise<FormState>;
 
-export function JoinForm({ action }: { action: BoundAction }) {
+export function JoinForm({ action, existing }: { action: BoundAction; existing?: ReactNode }) {
   const [state, formAction, pending] = useActionState(action, null);
+  const dup = state?.value === "dup";
   return (
+    <>
+    {existing && (
+      <details key={dup ? "open" : "closed"} open={dup} className="card">
+        <summary className="cursor-pointer font-bold text-sapin">Déjà inscrit ? Entre avec ton code secret</summary>
+        {dup ? (
+          <p className="error-text mt-2" role="alert">{state?.error}</p>
+        ) : (
+          <p className="hint mt-2">
+            Si l&apos;organisateur t&apos;a inscrit lui-même, il t&apos;a envoyé un code à 4 chiffres en message privé.
+          </p>
+        )}
+        <div className="mt-3">{existing}</div>
+      </details>
+    )}
     <form action={formAction} className="flex flex-1 flex-col gap-4">
       <label className="card flex flex-col">
         <span className="label">Ton prénom</span>
-        <input name="name" className={`input ${state?.error ? "input-error" : ""}`} placeholder="Marie" maxLength={40} autoComplete="given-name" />
-        {state?.error && <p className="error-text mt-2">{state.error}</p>}
+        <input name="name" className={`input ${state?.error && !dup ? "input-error" : ""}`} placeholder="Marie" maxLength={40} autoComplete="given-name" />
+        {state?.error && !dup && <p className="error-text mt-2">{state.error}</p>}
       </label>
       <div className="flex gap-3 rounded-2xl bg-sapin-soft p-3.5 text-sm text-sapin">
         <Lock className="mt-0.5 size-4 shrink-0" />
-        Tu vas recevoir ton lien personnel secret. Garde-le : il te montrera ton ami invisible.
+        Tu vas recevoir ton code secret. Garde-le : il te permettra de revenir et de découvrir ton ami invisible.
       </div>
       <div className="sticky bottom-0 mt-auto bg-gradient-to-t from-creme via-creme to-creme/0 pb-5 pt-6">
         <button className="btn-primary w-full" disabled={pending}>
@@ -25,6 +40,7 @@ export function JoinForm({ action }: { action: BoundAction }) {
         </button>
       </div>
     </form>
+    </>
   );
 }
 
@@ -39,12 +55,7 @@ export function WishForm({ action }: { action: BoundAction }) {
   return (
     <form action={formAction} className="card flex flex-col gap-2">
       <span className="label">Ajouter une idée de cadeau</span>
-      <div className="flex gap-2">
-        <input name="text" className="input" placeholder="Ex : Écharpe en laine beige" maxLength={140} />
-        <button className="btn-primary size-12 shrink-0 rounded-full px-0" aria-label="Ajouter l'idée" disabled={pending}>
-          <Plus className="size-5" />
-        </button>
-      </div>
+      <input name="text" className="input" placeholder="Ex : Écharpe en laine beige" maxLength={140} />
       {more ? (
         <div className="flex gap-2">
           <input name="url" className="input" placeholder="Lien (facultatif)" inputMode="url" />
@@ -56,6 +67,14 @@ export function WishForm({ action }: { action: BoundAction }) {
         </button>
       )}
       {state?.error && <p className="error-text">{state.error}</p>}
+      <button className="btn-soft w-full" disabled={pending}>
+        <Plus className="size-4" /> {pending ? "Ajout…" : "Ajouter cette idée"}
+      </button>
+      {state?.ok && !pending && (
+        <p className="flex items-center gap-1.5 text-sm font-bold text-sapin" role="status">
+          <CheckCircle2 className="size-4" /> Idée ajoutée ! Tu peux en ajouter une autre.
+        </p>
+      )}
     </form>
   );
 }
@@ -153,7 +172,7 @@ export function PinLoginForm({
           autoComplete="one-time-code"
           placeholder="••••"
         />
-        <span className="hint mt-1.5">Tu l&apos;as reçu en message privé sur WhatsApp.</span>
+        <span className="hint mt-1.5">Tu l&apos;as reçu en message privé de l&apos;organisateur.</span>
       </label>
       {state?.error && (
         <p className="error-text" role="alert">

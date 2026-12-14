@@ -86,13 +86,10 @@ async function Join({ params }: Pick<PageProps<"/rejoindre/[code]">, "params">) 
       <p className="text-sm text-gris">
         {people.length} participant{people.length > 1 ? "s" : ""} déjà inscrit{people.length > 1 ? "s" : ""}.
       </p>
-      <JoinForm action={joinGroup.bind(null, group.code)} />
-      <details className="mb-4">
-        <summary className="cursor-pointer text-center text-sm font-bold text-sapin">Déjà inscrit ? Retrouve ton espace avec ton code</summary>
-        <div className="mt-3">
-          <PinLoginForm action={login} people={loginPeople} cta="Ouvrir mon espace" />
-        </div>
-      </details>
+      <JoinForm
+        action={joinGroup.bind(null, group.code)}
+        existing={<PinLoginForm action={login} people={loginPeople} cta="Ouvrir mon espace" />}
+      />
     </Screen>
   );
 }

@@ -2,10 +2,15 @@
 // exactly one, never to themselves, and never across an exclusion
 // (exclusions work both ways). Returns null when no valid draw exists.
 
+import { randomBytes } from "node:crypto";
+
+/** Cryptographically secure replacement for Math.random(), in [0, 1). */
+export const secureRandom = () => randomBytes(6).readUIntBE(0, 6) / 2 ** 48;
+
 export function computeDraw(
   ids: string[],
   exclusions: Array<[string, string]>,
-  rand: () => number = Math.random,
+  rand: () => number = secureRandom,
 ): Map<string, string> | null {
   if (ids.length < 2) return null;
 

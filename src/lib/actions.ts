@@ -127,16 +127,17 @@ export async function joinGroup(code: string, _: FormState, form: FormData): Pro
   const token = newToken();
   const db = await getDb();
   try {
-    await db.query(`insert into participants (id, group_id, name, token, pin) values ($1, $2, $3, $4, $5)`, [
-      newId(),
-      group.id,
-      name,
-      token,
-      newPin(),
-    ]);
+    // Someone who registers alone sees their code right away: nothing to send them.
+    await db.query(
+      `insert into participants (id, group_id, name, token, pin, code_sent_at) values ($1, $2, $3, $4, $5, now())`,
+      [newId(), group.id, name, token, newPin()],
+    );
   } catch (e) {
     if (isUniqueViolation(e)) {
-      return { error: `Il y a déjà un « ${name} » dans ce groupe. Ajoute une initiale (${name} K.).` };
+      return {
+        error: `« ${name} » est déjà inscrit dans ce groupe. Si c'est toi, entre ton code secret ci-dessous. Sinon, ajoute une initiale (${name} K.).`,
+        value: "dup",
+      };
     }
     throw e;
   }

@@ -2,7 +2,6 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { getDb, type Query } from "./db";
 import { computeDraw } from "./draw";
-import { secureRandom } from "./security";
 
 export type Group = {
   id: string;
@@ -192,7 +191,6 @@ export async function runDraw(groupId: string, mode: "manual" | "auto"): Promise
     const result = computeDraw(
       people.map((p) => p.id),
       ex.map((e) => [e.a_id, e.b_id] as [string, string]),
-      secureRandom,
     );
     if (!result) return fail("impossible");
 

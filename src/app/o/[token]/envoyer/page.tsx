@@ -25,7 +25,9 @@ async function Send({ params }: PageProps<"/o/[token]/envoyer">) {
   const { token } = await params;
   const group = await getGroupByAdmin(token);
   if (!group) notFound();
-  const [people, base] = await Promise.all([listParticipants(group.id), getBaseUrl()]);
+  const [all, base] = await Promise.all([listParticipants(group.id), getBaseUrl()]);
+  // The organizer already has their own access through the dashboard.
+  const people = all.filter((p) => !p.is_organizer);
   const groupUrl = `${base}/rejoindre/${group.code}`;
 
   return (
@@ -41,7 +43,7 @@ async function Send({ params }: PageProps<"/o/[token]/envoyer">) {
     >
       {group.draw_mode === "import" && (
         <Notice tone="ok" icon={<ShieldCheck className="size-4" />}>
-          <p className="font-bold">Ton tirage est importé : {people.length} participants.</p>
+          <p className="font-bold">Ton tirage est importé : {all.length} participants.</p>
           <p className="mt-1">Il ne te reste plus qu&apos;à envoyer à chacun son code secret, en message privé.</p>
         </Notice>
       )}

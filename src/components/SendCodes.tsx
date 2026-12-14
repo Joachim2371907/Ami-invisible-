@@ -6,6 +6,7 @@ import type { FormState } from "@/lib/actions";
 import { codeMessage, whatsappUrl } from "@/lib/format";
 import { formatPhone } from "@/lib/importDraw";
 import { Avatar } from "./ui";
+import { CopyButton } from "./client";
 
 export type SendItem = { id: string; name: string; phone: string | null; pin: string; sent: boolean };
 
@@ -122,8 +123,18 @@ export function SendCodes({
           <p className="hint -mt-1">Ajoute leur numéro WhatsApp pour pouvoir leur envoyer leur code.</p>
           {missing.map((it) => (
             <div key={it.id} className="card flex flex-col gap-2 py-3">
-              <span className="font-bold">{it.name}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold">{it.name}</span>
+                <span className="font-mono text-sm text-gris">Code {it.pin}</span>
+              </div>
               <PhoneForm id={it.id} action={updatePhone} country={country} />
+              <p className="hint">Pas de WhatsApp ? Copie son message et envoie-le par SMS, ou donne-lui son code en main propre.</p>
+              <div className="flex gap-2">
+                <CopyButton text={message(it)} label="Copier son message" className="btn-outline min-h-10 flex-1 text-sm" />
+                <button type="button" className="btn-soft min-h-10 text-sm" onClick={() => send(it)}>
+                  <Check className="size-4" /> Envoyé
+                </button>
+              </div>
             </div>
           ))}
         </section>
@@ -159,7 +170,9 @@ export function SendCodes({
                 <MessageCircle className="size-4" />
               </a>
             ) : (
-              <span className="badge-warn">Sans numéro</span>
+              <button type="button" className="badge-warn" onClick={() => send(it)} aria-label={`Marquer ${it.name} comme envoyé`}>
+                Sans numéro
+              </button>
             )}
           </div>
         ))}

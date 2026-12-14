@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { CalendarDays, CheckCircle2, ExternalLink, EyeOff, Lock, MessageCircle, Timer, Trash2, Wallet } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, ExternalLink, EyeOff, KeyRound, MessageCircle, Pencil, Timer, Trash2, Wallet } from "lucide-react";
 import { addWish, deleteWish } from "@/lib/actions";
 import { getBaseUrl, getParticipantByToken, getReceiver, listParticipants, listWishes, type Wish } from "@/lib/groups";
 import { formatDay, formatMoney, whatsappUrl } from "@/lib/format";
@@ -19,6 +19,30 @@ export default function ParticipantPage(props: PageProps<"/p/[token]">) {
     <Suspense fallback={<Loading />}>
       <Participant {...props} />
     </Suspense>
+  );
+}
+
+/** How to come back later: the group link with first name and code, or the personal link. */
+function AccessCard({ groupUrl, name, pin, myUrl, groupName }: { groupUrl: string; name: string; pin: string; myUrl: string; groupName: string }) {
+  const note =
+    `Mon accès Ami Invisible « ${groupName} » (à garder secret) :\n` +
+    `1. Ouvrir ${groupUrl}\n2. Choisir le prénom : ${name}\n3. Code secret : ${pin}\n` +
+    `Ou directement : ${myUrl}`;
+  return (
+    <div className="card flex flex-col gap-3">
+      <p className="flex items-center gap-2 font-extrabold">
+        <KeyRound className="size-4 text-cerise" /> Pour revenir plus tard
+      </p>
+      <p className="text-sm text-gris">
+        Ouvre le lien du groupe, choisis ton prénom <b className="text-encre">{name}</b> et tape ton code secret :
+      </p>
+      <p className="rounded-xl bg-sable py-2.5 text-center font-mono text-2xl font-black tracking-[0.4em]">{pin}</p>
+      <p className="hint">Ne donne ce code à personne : c&apos;est lui qui garde ta surprise.</p>
+      <a href={whatsappUrl(note)} target="_blank" rel="noopener" className="btn-whatsapp">
+        <MessageCircle className="size-4" /> M&apos;envoyer mon accès sur WhatsApp
+      </a>
+      <CopyButton text={myUrl} label="Copier mon lien personnel" className="btn-outline w-full" />
+    </div>
   );
 }
 
@@ -60,6 +84,8 @@ async function Participant({ params, searchParams }: PageProps<"/p/[token]">) {
   const { participant: me, group } = found;
   const base = await getBaseUrl();
   const myUrl = `${base}/p/${token}`;
+  const groupUrl = `${base}/rejoindre/${group.code}`;
+  const access = <AccessCard groupUrl={groupUrl} name={me.name} pin={me.pin} myUrl={myUrl} groupName={group.name} />;
 
   /* 7. Inscription confirmée */
   if (sp.bienvenue) {
@@ -77,35 +103,81 @@ async function Participant({ params, searchParams }: PageProps<"/p/[token]">) {
           <h2 className="text-2xl font-black">Bienvenue dans le groupe, {me.name} !</h2>
           <p className="text-sm text-gris">Tu participes à « {group.name} ».</p>
         </div>
-        <div className="card flex flex-col gap-3">
-          <p className="flex items-center gap-2 font-extrabold">
-            <Lock className="size-4 text-cerise" /> Ton lien personnel secret
-          </p>
-          <p className="truncate rounded-xl bg-sable px-3 py-2.5 font-mono text-sm">{myUrl}</p>
-          <p className="text-sm text-gris">
-            Ce lien est unique et personnel. Ne le partage pas : c&apos;est lui qui te montrera ton ami invisible.
-          </p>
-          <CopyButton text={myUrl} label="Copier mon lien" />
-          <a
-            href={whatsappUrl(`Mon lien personnel Ami Invisible « ${group.name} » (à garder secret) : ${myUrl}`)}
-            target="_blank"
-            rel="noopener"
-            className="btn-danger"
-          >
-            <MessageCircle className="size-4" /> M&apos;envoyer le lien par WhatsApp
-          </a>
-        </div>
+        {access}
       </Screen>
     );
   }
 
   const myWishes = await listWishes(me.id);
 
+  /* 8b. Liste terminée */
+  if (group.status !== "drawn" && sp.termine) {
+    return (
+      <Screen
+        title="Liste enregistrée"
+        subtitle={`${group.name} · ${me.name}`}
+        footer={
+          <div className="flex flex-col gap-2">
+            <Link href={`/p/${token}`} className="btn-outline w-full">
+              <Pencil className="size-4" /> Modifier ma liste
+            </Link>
+            {me.is_organizer && (
+              <Link href={`/o/${group.admin_token}`} className="btn-primary w-full">
+                Retour au tableau de bord
+              </Link>
+            )}
+          </div>
+        }
+      >
+        <div className="anim-pop flex flex-col items-center gap-2 pt-4 text-center">
+          <CheckCircle2 className="size-14 text-sapin" strokeWidth={1.6} />
+          <h2 className="text-2xl font-black">C&apos;est tout bon, {me.name} !</h2>
+          <p className="text-sm text-gris">
+            {myWishes.length
+              ? `Ta liste de ${myWishes.length} idée${myWishes.length > 1 ? "s" : ""} est enregistrée.`
+              : "Tu n'as pas encore mis d'idée : tu pourras en ajouter jusqu'au tirage."}{" "}
+            Tu n&apos;as rien d&apos;autre à faire pour l&apos;instant.
+          </p>
+        </div>
+        <div className="card flex flex-col gap-2">
+          <p className="font-extrabold">Et maintenant ?</p>
+          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm text-gris">
+            <li>
+              {group.deadline ? (
+                <>
+                  Le tirage aura lieu le <LocalDateTime iso={group.deadline} />.
+                </>
+              ) : (
+                me.is_organizer
+                  ? "Lance le tirage depuis ton tableau de bord quand tout le monde sera inscrit."
+                  : "L'organisateur lancera le tirage quand tout le monde sera inscrit."
+              )}
+            </li>
+            <li>Reviens ensuite ici pour découvrir à qui tu offres un cadeau, et voir sa liste d&apos;envies.</li>
+            <li>
+              Échange des cadeaux {group.exchange_date ? `le ${formatDay(group.exchange_date)}` : "à la date fixée par l'organisateur"}, budget{" "}
+              {formatMoney(group.budget, group.currency)} maximum.
+            </li>
+          </ol>
+        </div>
+        {access}
+      </Screen>
+    );
+  }
+
   /* 8. Mon espace avant le tirage */
   if (group.status !== "drawn") {
     const count = (await listParticipants(group.id)).length;
     return (
-      <Screen title="Ma liste d'envies" subtitle={`${group.name} · ${me.name}`}>
+      <Screen
+        title="Ma liste d'envies"
+        subtitle={`${group.name} · ${me.name}`}
+        footer={
+          <Link href={`/p/${token}?termine=1`} className="btn-primary w-full">
+            <Check className="size-5" /> {myWishes.length ? "J'ai terminé ma liste" : "Terminer sans idée pour l'instant"}
+          </Link>
+        }
+      >
         <div className="card flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-or-soft text-[#8a6417]">
             <Timer className="size-5" />

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import QRCode from "qrcode";
-import { MessageCircle, QrCode, ShieldAlert } from "lucide-react";
-import { getBaseUrl, getGroupByAdmin } from "@/lib/groups";
+import { KeyRound, MessageCircle, QrCode, Send, ShieldAlert } from "lucide-react";
+import { getBaseUrl, getGroupByAdmin, listParticipants } from "@/lib/groups";
 import { formatDay, formatMoney, whatsappUrl } from "@/lib/format";
 import { GiftIllustration, Loading, Notice, Screen } from "@/components/ui";
 import { CopyButton } from "@/components/client";
@@ -27,6 +27,7 @@ async function Content({ params }: Pick<PageProps<"/o/[token]/cree">, "params">)
   if (!group) notFound();
 
   const base = await getBaseUrl();
+  const others = (await listParticipants(group.id)).filter((p) => !p.is_organizer);
   const inviteUrl = `${base}/rejoindre/${group.code}`;
   const adminUrl = `${base}/o/${token}`;
   const qr = await QRCode.toString(inviteUrl, { type: "svg", margin: 1, color: { dark: "#1f5e4b", light: "#ffffff" } });
@@ -68,6 +69,21 @@ async function Content({ params }: Pick<PageProps<"/o/[token]/cree">, "params">)
           <p className="hint mt-1 text-center">À scanner avec l&apos;appareil photo du téléphone.</p>
         </details>
       </section>
+
+      {others.length > 0 && (
+        <Notice icon={<KeyRound className="size-4" />}>
+          <p className="font-bold">
+            Tu as inscrit {others.length} personne{others.length > 1 ? "s" : ""} toi-même.
+          </p>
+          <p className="mt-1">
+            Envoie-leur leur code secret en message privé : avec le lien du groupe et ce code, elles pourront remplir leur liste
+            d&apos;envies puis découvrir leur ami invisible. Les autres peuvent s&apos;inscrire seules avec le lien d&apos;invitation.
+          </p>
+          <Link href={`/o/${token}/envoyer`} className="btn-whatsapp mt-3 w-full">
+            <Send className="size-4" /> Envoyer les codes ({others.length})
+          </Link>
+        </Notice>
+      )}
 
       <Notice tone="warn" icon={<ShieldAlert className="size-4" />}>
         <p className="font-bold">Garde ton lien organisateur en lieu sûr.</p>

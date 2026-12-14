@@ -1,9 +1,5 @@
-import { randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { getDb } from "./db";
-
-/** Cryptographically secure replacement for Math.random(), in [0, 1). */
-export const secureRandom = () => randomInt(0, 2 ** 48) / 2 ** 48;
 
 /** Client IP as seen by the hosting platform (Vercel overwrites these headers). */
 export async function clientIp(): Promise<string> {

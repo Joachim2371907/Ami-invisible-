@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computeDraw } from "../src/lib/draw.ts";
+import { computeDraw, secureRandom } from "../src/lib/draw.ts";
 
 function check(ids: string[], ex: Array<[string, string]>, res: Map<string, string>) {
   assert.equal(res.size, ids.length);
@@ -50,4 +50,15 @@ test("large group with many exclusions stays fast", () => {
   const t = Date.now();
   check(ids, ex, computeDraw(ids, ex)!);
   assert.ok(Date.now() - t < 2000);
+});
+
+test("secure random stays in [0, 1) and the default draw works", () => {
+  for (let i = 0; i < 10_000; i++) {
+    const r = secureRandom();
+    assert.ok(r >= 0 && r < 1);
+  }
+  const ids = ["a", "b", "c", "d", "e"];
+  const result = computeDraw(ids, []);
+  assert.ok(result);
+  assert.equal(result.size, ids.length);
 });
