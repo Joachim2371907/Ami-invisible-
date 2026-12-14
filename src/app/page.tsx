@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Gift, Share2, Sparkles, Users } from "lucide-react";
+import Image from "next/image";
+import { Gift, Share2, Users } from "lucide-react";
 import { JoinCodeForm } from "@/components/JoinCodeForm";
 
 const steps = [
@@ -25,9 +26,7 @@ export default function Home() {
     <div className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col px-4 md:px-8">
       <nav className="flex items-center justify-between py-4">
         <span className="flex items-center gap-2 font-extrabold">
-          <span className="grid size-8 place-items-center rounded-lg bg-sapin text-white">
-            <Gift className="size-4" />
-          </span>
+          <Image src="/logo-mark.png" alt="" width={36} height={36} priority />
           Ami Invisible
         </span>
         <Link href="/creer" className="btn-primary hidden min-h-10 text-sm md:inline-flex">
@@ -37,9 +36,6 @@ export default function Home() {
 
       <section className="grid items-center gap-6 py-4 md:grid-cols-2 md:gap-12 md:py-10">
         <div className="flex flex-col gap-4 text-center md:text-left">
-          <span className="badge-warn mx-auto md:mx-0">
-            <Sparkles className="size-3.5" /> Simple, gratuit et 100 % secret
-          </span>
           <h1 className="text-3xl font-black leading-tight md:text-5xl">
             Le tirage au sort de cadeaux pour ta famille ou ton association
           </h1>
@@ -56,7 +52,14 @@ export default function Home() {
         </div>
         <div className="flex flex-col gap-4">
           <div className="hidden aspect-[4/3] place-items-center rounded-3xl bg-sable md:grid">
-            <Gift className="anim-wiggle size-32 text-sapin" strokeWidth={1.4} />
+            <Image
+              src="/logo-mark.png"
+              alt="Ami Invisible : une personne cachée derrière un cadeau"
+              width={260}
+              height={260}
+              className="anim-float"
+              priority
+            />
           </div>
           <JoinCodeForm />
         </div>
@@ -81,10 +84,6 @@ export default function Home() {
         </ol>
       </section>
 
-      <footer className="mt-auto flex flex-col gap-1 border-t border-black/5 py-5 text-xs text-gris md:flex-row md:justify-between">
-        <span>Ami Invisible – Tirage au sort de cadeaux</span>
-        <span>Fait avec soin pour les familles et les associations</span>
-      </footer>
     </div>
   );
 }
